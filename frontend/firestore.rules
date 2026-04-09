@@ -1,0 +1,121 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid}
+    // Fields:
+    //   - uid: string (required) - The unique ID of the user.
+    //   - email: string (required) - The user's email address.
+    //   - displayName: string (required) - The user's display name.
+    //   - photoURL: string (optional) - The user's profile photo URL.
+    //   - createdAt: timestamp (required) - When the profile was created.
+    //
+    // Collection: users/{uid}/resumes
+    // Document ID: {resumeId}
+    // Fields:
+    //   - uid: string (required) - The ID of the user who owns the resume.
+    //   - parsedJson: map (required) - The JSON representation of the parsed resume.
+    //   - uploadedAt: timestamp (required) - When the resume was uploaded.
+    //
+    // Collection: users/{uid}/sessions
+    // Document ID: {sessionId}
+    // Fields:
+    //   - uid: string (required) - The ID of the user.
+    //   - company: string (required) - The target company.
+    //   - questions: list (required) - The questions generated for this session.
+    //   - answers: map (optional) - The user's answers.
+    //   - evaluation: map (optional) - The AI evaluation results.
+    //   - status: string (required) - The status of the session (in-progress, completed).
+    //   - createdAt: timestamp (required) - When the session was started.
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "sohinierokkam333@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return data.uid == request.auth.uid &&
+             data.email is string && isValidEmail(data.email) &&
+             data.displayName is string && data.displayName.size() > 0 && data.displayName.size() < 100 &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidResume(data) {
+      return data.uid == request.auth.uid &&
+             data.parsedJson is map &&
+             data.uploadedAt is timestamp;
+    }
+
+    function isValidSession(data) {
+      return data.uid == request.auth.uid &&
+             data.company is string && data.company.size() > 0 &&
+             data.questions is list &&
+             data.status in ['in-progress', 'completed'] &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidUser(request.resource.data);
+      allow update: if isOwner(uid) && isValidUser(request.resource.data) && 
+                      request.resource.data.uid == resource.data.uid &&
+                      request.resource.data.createdAt == resource.data.createdAt;
+
+      match /resumes/{resumeId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidResume(request.resource.data);
+        allow update: if isOwner(uid) && isValidResume(request.resource.data) &&
+                        request.resource.data.uid == resource.data.uid;
+        allow delete: if isOwner(uid);
+      }
+
+      match /sessions/{sessionId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidSession(request.resource.data);
+        allow update: if isOwner(uid) && isValidSession(request.resource.data) &&
+                        request.resource.data.uid == resource.data.uid &&
+                        request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // Default deny
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Mock Interview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    html, body {
+      height: 100%; overflow: hidden;
+      background: #070711;
+      color: #e2e8ff;
+      font-family: 'Inter', 'Segoe UI', sans-serif;
+    }
+
+    /* ── Layout ── */
+    .layout {
+      display: flex;
+      height: 100vh; width: 100vw;
+      align-items: stretch;
+    }
+
+    /* ── Left: Robot ── */
+    .robot-col {
+      position: relative;
+      flex: 0 0 55%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .robot-col::after {
+      content:'';
+      position:absolute; right:0; top:10%; height:80%; width:1px;
+      background: linear-gradient(to bottom, transparent, rgba(139,92,246,.45), transparent);
+    }
+    .spline-box { position:relative; width:100%; height:100%; overflow:hidden; }
+    .spline-box iframe {
+      width:120%; height:110%;
+      margin-left:-10%; margin-top:-5%;
+      border:none; display:block;
+    }
+    .spline-cover {
+      position:absolute; bottom:0; right:0;
+      width:250px; height:60px;
+      background:#070711; z-index:10;
+      border-top-left-radius:12px;
+    }
+
+    /* ── Right: Panel ── */
+    .panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 22px 36px 22px 28px;
+      gap: 14px;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .header { display:flex; align-items:center; justify-content:space-between; }
+    .brand { font-size:1.35rem; font-weight:800; letter-spacing:-.5px;
+      background: linear-gradient(135deg,#a78bfa,#60a5fa);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent; }
+    .ai-badge {
+      font-size:.65rem; font-weight:700; letter-spacing:.08em;
+      padding:4px 10px; border-radius:20px;
+      background:linear-gradient(135deg,rgba(167,139,250,.15),rgba(96,165,250,.15));
+      border:1px solid rgba(167,139,250,.3);
+      color:#a78bfa; text-transform:uppercase;
+    }
+
+    /* Progress */
+    .progress-row { display:flex; align-items:center; gap:10px; }
+    .progress-track {
+      flex:1; height:4px; border-radius:2px;
+      background:rgba(255,255,255,.07);
+    }
+    .progress-fill {
+      height:100%; border-radius:2px;
+      background:linear-gradient(90deg,#7c3aed,#3b82f6);
+      transition: width .5s ease;
+      width: 0%;
+    }
+    .progress-label { font-size:.72rem; color:#6b7280; white-space:nowrap; }
+
+    /* Category badge */
+    .cat-row { display:flex; align-items:center; gap:8px; min-height:22px; }
+    .cat-badge {
+      font-size:.65rem; font-weight:700; letter-spacing:.07em;
+      padding:3px 10px; border-radius:20px; text-transform:uppercase;
+    }
+    .cat-Behavioral  { background:rgba(168,85,247,.15);  border:1px solid rgba(168,85,247,.3);  color:#c084fc; }
+    .cat-Technical   { background:rgba(59,130,246,.15);  border:1px solid rgba(59,130,246,.3);  color:#60a5fa; }
+    .cat-Situational { background:rgba(16,185,129,.15);  border:1px solid rgba(16,185,129,.3);  color:#34d399; }
+    .cat-HR          { background:rgba(245,158,11,.15);  border:1px solid rgba(245,158,11,.3);  color:#fbbf24; }
+    .cat-Leadership  { background:rgba(239,68,68,.15);   border:1px solid rgba(239,68,68,.3);   color:#f87171; }
+
+    /* Card */
+    .card {
+      background:rgba(255,255,255,.04);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius:16px; padding:18px 22px;
+      display:flex; flex-direction:column; gap:10px;
+    }
+    .card-label {
+      font-size:.65rem; text-transform:uppercase; letter-spacing:.1em; color:#4b5563;
+    }
+    #question {
+      font-size:1rem; font-weight:600; color:#c4b5fd;
+      line-height:1.55; min-height:28px;
+    }
+    .tip-bar {
+      display:flex; align-items:flex-start; gap:6px;
+      background:rgba(96,165,250,.06); border:1px solid rgba(96,165,250,.12);
+      border-radius:10px; padding:8px 12px; min-height:20px;
+      transition: opacity .3s;
+    }
+    .tip-icon { font-size:.85rem; flex-shrink:0; margin-top:1px; }
+    .tip-text { font-size:.78rem; color:#93c5fd; line-height:1.45; }
+
+    .divider { height:1px; background:rgba(255,255,255,.06); }
+
+    /* Answer area */
+    .answer-area { position:relative; min-height:36px; }
+    #answer {
+      font-size:.88rem; color:#94a3b8; line-height:1.6;
+      min-height:24px; padding-right:60px;
+    }
+    .mic-wave {
+      position:absolute; right:0; top:0;
+      display:none; align-items:center; gap:2px;
+    }
+    .mic-wave.active { display:flex; }
+    .wave-bar {
+      width:3px; border-radius:3px;
+      background:linear-gradient(to top,#3b82f6,#8b5cf6);
+      animation: wave 1s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(2){animation-delay:.1s}
+    .wave-bar:nth-child(3){animation-delay:.2s}
+    .wave-bar:nth-child(4){animation-delay:.15s}
+    .wave-bar:nth-child(5){animation-delay:.05s}
+    @keyframes wave {
+      0%,100%{height:4px} 50%{height:20px}
+    }
+
+    /* Result row */
+    .result-row { display:flex; gap:10px; }
+    .result-box {
+      flex:1;
+      background:rgba(255,255,255,.03);
+      border:1px solid rgba(255,255,255,.06);
+      border-radius:12px; padding:12px 16px;
+    }
+    .result-label { font-size:.62rem; text-transform:uppercase; letter-spacing:.09em; color:#4b5563; margin-bottom:6px; }
+    #feedback { font-size:.82rem; color:#7dd3fc; line-height:1.55; min-height:16px; white-space:pre-line; }
+    .tone-badge {
+      display: inline-block; margin-top:6px;
+      font-size:.62rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em;
+      padding:2px 8px; border-radius:20px;
+      background:rgba(99,102,241,.15); border:1px solid rgba(99,102,241,.3); color:#a5b4fc;
+    }
+    .followup-box {
+      margin-top:8px; padding:8px 12px;
+      background:rgba(245,158,11,.06); border:1px solid rgba(245,158,11,.15);
+      border-radius:8px; font-size:.78rem; color:#fcd34d; line-height:1.4;
+      display:none;
+    }
+
+    /* Ideal Answer panel */
+    .ideal-panel {
+      display:none;
+      background:rgba(16,185,129,.04);
+      border:1px solid rgba(16,185,129,.18);
+      border-radius:14px; padding:14px 18px;
+      margin-top:2px;
+      animation: fadeIn .4s ease;
+    }
+    @keyframes fadeIn{ from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+    .ideal-header {
+      display:flex; align-items:center; gap:7px;
+      font-size:.65rem; font-weight:700; text-transform:uppercase;
+      letter-spacing:.1em; color:#34d399; margin-bottom:8px;
+    }
+    .ideal-answer-text {
+      font-size:.82rem; color:#a7f3d0; line-height:1.65;
+      border-left:2px solid rgba(52,211,153,.3);
+      padding-left:12px; margin-bottom:10px;
+    }
+    .missed-header {
+      font-size:.63rem; font-weight:700; text-transform:uppercase;
+      letter-spacing:.1em; color:#fb923c; margin:8px 0 5px;
+    }
+    .missed-list { list-style:none; display:flex; flex-direction:column; gap:4px; }
+    .missed-list li {
+      font-size:.78rem; color:#fed7aa; line-height:1.4;
+      padding:5px 10px;
+      background:rgba(251,146,60,.07); border:1px solid rgba(251,146,60,.15);
+      border-radius:7px;
+    }
+    .missed-list li::before { content:"✗ "; color:#f97316; font-weight:700; }
+    #score-box { flex:0 0 100px; text-align:center; }
+    .score-num { font-size:2rem; font-weight:800; color:#34d399; line-height:1; }
+    .score-denom{ font-size:.75rem; color:#374151; }
+    .score-bar { margin-top:6px; height:4px; border-radius:2px; background:rgba(255,255,255,.07); overflow:hidden; }
+    .score-fill { height:100%; border-radius:2px; background:linear-gradient(90deg,#10b981,#34d399); transition:width .6s; width:0%; }
+
+    /* Buttons */
+    .btn-row { display:flex; gap:10px; }
+    button {
+      flex:1; padding:12px 0; border:none; border-radius:12px;
+      font-size:.9rem; font-weight:700; cursor:pointer;
+      transition:transform .15s, box-shadow .15s, opacity .2s;
+      letter-spacing:.02em; font-family:inherit;
+    }
+    button:hover:not(:disabled){ transform:translateY(-2px); box-shadow:0 8px 24px rgba(124,58,237,.35); }
+    button:active:not(:disabled){ transform:translateY(0); }
+    button:disabled{ opacity:.4; cursor:not-allowed; }
+    #btnStart  { background:linear-gradient(135deg,#7c3aed,#3b82f6); color:#fff; }
+    #btnAnswer { background:linear-gradient(135deg,#0ea5e9,#6366f1); color:#fff; }
+    #btnSummary{ background:linear-gradient(135deg,#059669,#0d9488); color:#fff; display:none; }
+
+    /* ── Summary overlay ── */
+    .overlay {
+      display:none;
+      position:fixed; inset:0; z-index:100;
+      background:rgba(7,7,17,.92);
+      backdrop-filter:blur(8px);
+      align-items:center; justify-content:center;
+    }
+    .overlay.show { display:flex; }
+    .summary-card {
+      background:#0f0f1a;
+      border:1px solid rgba(255,255,255,.1);
+      border-radius:24px; padding:36px 40px;
+      width:min(560px,90vw);
+      max-height:85vh; overflow-y:auto;
+      box-shadow:0 24px 80px rgba(0,0,0,.6);
+    }
+    .summary-title { font-size:1.4rem; font-weight:800; margin-bottom:4px;
+      background:linear-gradient(135deg,#a78bfa,#34d399);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .summary-verdict { font-size:.9rem; color:#9ca3af; margin-bottom:20px; }
+    .summary-avg { text-align:center; margin:20px 0; }
+    .avg-num { font-size:3rem; font-weight:800; color:#34d399; }
+    .avg-label { font-size:.8rem; color:#4b5563; }
+    .q-list { display:flex; flex-direction:column; gap:10px; margin-top:16px; }
+    .q-item {
+      background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.07);
+      border-radius:12px; padding:12px 16px;
+    }
+    .q-item-q { font-size:.82rem; color:#c4b5fd; font-weight:600; margin-bottom:4px; }
+    .q-item-a { font-size:.78rem; color:#6b7280; margin-bottom:6px; }
+    .q-item-score { font-size:.75rem; font-weight:700; }
+    .q-item-fb { font-size:.75rem; color:#60a5fa; margin-top:4px; white-space:pre-line; }
+    .summary-close {
+      margin-top:24px; width:100%; padding:14px; border:none;
+      border-radius:12px; font-size:1rem; font-weight:700; cursor:pointer;
+      background:linear-gradient(135deg,#7c3aed,#3b82f6); color:#fff; font-family:inherit;
+    }
+
+    /* Pulse dot */
+    .dot { display:inline-block; width:7px; height:7px; border-radius:50%;
+      background:#34d399; margin-right:5px; animation:pulse 2s infinite; }
+    @keyframes pulse{ 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- LEFT: Robot -->
+  <div class="robot-col">
+    <div class="spline-box">
+      <iframe src="https://my.spline.design/genkubgreetingrobot-kB1U8Fn6hW8wOwrJEESKbfhd/" allowfullscreen></iframe>
+      <div class="spline-cover"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Interview Panel -->
+  <div class="panel">
+
+    <!-- Header -->
+    <div class="header">
+      <div class="brand">🎤 AI Mock Interview</div>
+      <div class="ai-badge" id="aiBadge"><span class="dot"></span>AI Ready</div>
+    </div>
+
+    <!-- Progress -->
+    <div class="progress-row">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-label" id="progressLabel">0 / 10</div>
+    </div>
+
+    <!-- Category -->
+    <div class="cat-row">
+      <span class="cat-badge cat-Behavioral" id="catBadge" style="display:none"></span>
+      <span id="statusMsg" style="font-size:.75rem;color:#4b5563;">
+        <span class="dot"></span>Ready — click Start
+      </span>
+    </div>
+
+    <!-- Question + Answer Card -->
+    <div class="card">
+      <div class="card-label">Question</div>
+      <div id="question">Click <strong style="color:#a78bfa;">Start</strong> to begin your AI-powered interview</div>
+
+      <!-- Tip -->
+      <div class="tip-bar" id="tipBar" style="display:none">
+        <span class="tip-icon">💡</span>
+        <span class="tip-text" id="tipText"></span>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Answer + live waveform -->
+      <div class="card-label">Your Answer</div>
+      <div class="answer-area">
+        <div id="answer">—</div>
+        <div class="mic-wave" id="micWave">
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feedback + Score -->
+    <div class="result-row">
+      <div class="result-box">
+        <div class="result-label">AI Feedback</div>
+        <div id="feedback">—</div>
+        <span class="tone-badge" id="toneBadge" style="display:none"></span>
+        <div class="followup-box" id="followupBox"></div>
+      </div>
+      <div class="result-box" id="score-box">
+        <div class="result-label">Score</div>
+        <div class="score-num" id="scoreNum">—</div>
+        <div class="score-denom" id="scoreDenom"></div>
+        <div class="score-bar"><div class="score-fill" id="scoreFill"></div></div>
+      </div>
+    </div>
+
+    <!-- Ideal Answer + What You Missed -->
+    <div class="ideal-panel" id="idealPanel">
+      <div class="ideal-header">✅ Ideal Answer Structure</div>
+      <div class="ideal-answer-text" id="idealAnswerText"></div>
+      <div class="missed-header">❌ What You Missed</div>
+      <ul class="missed-list" id="missedList"></ul>
+    </div>
+
+    <!-- Buttons -->
+    <div class="btn-row">
+      <button id="btnStart"   onclick="startInterview()">▶ Start Interview</button>
+      <button id="btnAnswer"  onclick="startListening()" disabled>🎤 Answer</button>
+      <button id="btnSummary" onclick="showSummary()">📊 Summary</button>
+    </div>
+
+  </div><!-- /panel -->
+</div><!-- /layout -->
+
+<!-- ── Summary Overlay ── -->
+<div class="overlay" id="overlay">
+  <div class="summary-card">
+    <div class="summary-title">Interview Complete 🎉</div>
+    <div class="summary-verdict" id="summaryVerdict"></div>
+    <div class="summary-avg">
+      <div class="avg-num" id="avgNum">—</div>
+      <div class="avg-label">Average Score / 10</div>
+    </div>
+    <div class="q-list" id="qList"></div>
+    <button class="summary-close" onclick="closeOverlay()">✕ Close & Restart</button>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// State
+// ─────────────────────────────────────────────
+let questionIndex = 0;
+let totalQuestions = 10;
+let currentQuestion = "";
+let currentCategory = "";
+let bestVoice = null;
+let isListening = false;
+let isSpeaking = false;
+let recognition = null;
+let silenceTimer = null;
+let interviewStarted = false;
+
+// ─────────────────────────────────────────────
+// TTS — pick best voice
+// ─────────────────────────────────────────────
+function loadVoices() {
+  const voices = window.speechSynthesis.getVoices();
+  // Priority: Google/Microsoft neural English voices
+  const preferred = [
+    "Google US English", "Microsoft Aria Online (Natural) - English (United States)",
+    "Microsoft Guy Online (Natural) - English (United States)",
+    "Microsoft Jenny Online (Natural) - English (United States)",
+    "Google UK English Female", "Google UK English Male"
+  ];
+  for (const name of preferred) {
+    const v = voices.find(v => v.name === name);
+    if (v) { bestVoice = v; break; }
+  }
+  if (!bestVoice) {
+    bestVoice = voices.find(v => v.lang.startsWith("en") && !v.localService) ||
+                voices.find(v => v.lang.startsWith("en")) || null;
+  }
+}
+window.speechSynthesis.onvoiceschanged = loadVoices;
+loadVoices();
+
+function speak(text, onDone) {
+  window.speechSynthesis.cancel();
+  if (!text) { if (onDone) onDone(); return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang  = "en-US";
+  u.rate  = 0.97;
+  u.pitch = 1.05;
+  if (bestVoice) u.voice = bestVoice;
+  isSpeaking = true;
+  u.onend = u.onerror = () => { isSpeaking = false; if (onDone) onDone(); };
+  window.speechSynthesis.speak(u);
+}
+
+// ─────────────────────────────────────────────
+// UI helpers
+// ─────────────────────────────────────────────
+function setStatus(msg) {
+  document.getElementById("statusMsg").innerHTML = `<span class="dot"></span>${msg}`;
+}
+
+function updateProgress(current, total) {
+  const pct = total ? (current / total) * 100 : 0;
+  document.getElementById("progressFill").style.width = pct + "%";
+  document.getElementById("progressLabel").textContent = `${current} / ${total}`;
+}
+
+function showCategory(cat) {
+  const el = document.getElementById("catBadge");
+  el.textContent = cat;
+  el.className = `cat-badge cat-${cat}`;
+  el.style.display = "";
+  document.getElementById("statusMsg").style.display = "none";
+}
+
+function setAnswerBtn(enabled) {
+  document.getElementById("btnAnswer").disabled = !enabled;
+}
+function setStartBtn(enabled) {
+  document.getElementById("btnStart").disabled = !enabled;
+}
+
+// ─────────────────────────────────────────────
+// Interview flow
+// ─────────────────────────────────────────────
+function startInterview() {
+  if (!interviewStarted) {
+    interviewStarted = true;
+    questionIndex = 0;
+    document.getElementById("btnSummary").style.display = "none";
+    document.getElementById("feedback").textContent = "—";
+    document.getElementById("scoreNum").textContent = "—";
+    document.getElementById("scoreDenom").textContent = "";
+    document.getElementById("scoreFill").style.width = "0%";
+  }
+  setStartBtn(false);
+  setAnswerBtn(false);
+  setStatus("Loading question…");
+
+  fetch(`/get_question/${questionIndex}`)
+    .then(r => r.json())
+    .then(data => {
+      totalQuestions = data.total || 10;
+
+      if (data.question === "Interview completed") {
+        document.getElementById("question").textContent = "✅ Interview Complete! Check your summary below.";
+        document.getElementById("tipBar").style.display = "none";
+        document.getElementById("catBadge").style.display = "none";
+        updateProgress(totalQuestions, totalQuestions);
+        setStatus("Done!");
+        setStartBtn(false);
+        setAnswerBtn(false);
+        document.getElementById("btnSummary").style.display = "";
+        speak("Interview completed! Great job. Check your summary for detailed feedback.", () => {
+          document.getElementById("btnStart").disabled = true;
+        });
+        return;
+      }
+
+      currentQuestion = data.question;
+      currentCategory = data.category || "General";
+      updateProgress(data.current, data.total);
+      showCategory(data.category || "General");
+
+      document.getElementById("question").textContent = data.question;
+
+      // Tip
+      if (data.tip) {
+        document.getElementById("tipText").textContent = data.tip;
+        document.getElementById("tipBar").style.display = "flex";
+      } else {
+        document.getElementById("tipBar").style.display = "none";
+      }
+
+      document.getElementById("answer").textContent = "—";
+      document.getElementById("feedback").textContent = "—";
+      document.getElementById("scoreNum").textContent = "—";
+
+      // Speak question, then enable Answer
+      setStatus("Interviewer speaking…");
+      speak(`Question ${data.current}. ${data.question}`, () => {
+        setStatus("Your turn — click Answer");
+        setAnswerBtn(true);
+      });
+    })
+    .catch(() => setStatus("Error loading question. Refresh and try again."));
+}
+
+// ─────────────────────────────────────────────
+// Speech recognition
+// ─────────────────────────────────────────────
+function startListening() {
+  if (isListening) return;
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert("Please use Google Chrome for speech recognition."); return; }
+
+  // Cancel any ongoing speech so we don't conflict
+  window.speechSynthesis.cancel();
+
+  recognition = new SR();
+  recognition.lang = "en-US";
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
+
+  let finalTranscript = "";
+  isListening = true;
+  setAnswerBtn(false);
+  setStatus("🎤 Listening… (speak now)");
+  document.getElementById("answer").textContent = "🎤 Listening…";
+  document.getElementById("micWave").classList.add("active");
+
+  recognition.start();
+
+  recognition.onresult = (event) => {
+    let interim = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const t = event.results[i][0].transcript;
+      if (event.results[i].isFinal) finalTranscript += t + " ";
+      else interim += t;
+    }
+    document.getElementById("answer").textContent =
+      (finalTranscript + interim).trim() || "🎤 Listening…";
+
+    // Reset silence timer — 4 seconds after last speech
+    clearTimeout(silenceTimer);
+    silenceTimer = setTimeout(() => {
+      setStatus("Processing…");
+      recognition.stop();
+    }, 4000);
+  };
+
+  recognition.onerror = (e) => {
+    if (e.error === "no-speech") {
+      // restart silently
+      recognition.stop();
+      return;
+    }
+    console.warn("SR error:", e.error);
+    stopListeningAndProcess(finalTranscript);
+  };
+
+  recognition.onend = () => {
+    document.getElementById("micWave").classList.remove("active");
+    isListening = false;
+    clearTimeout(silenceTimer);
+    if (finalTranscript.trim()) {
+      processAnswer(finalTranscript.trim());
+    } else {
+      // restart if no speech yet
+      if (!finalTranscript.trim() && isListening === false) {
+        setStatus("No speech detected — click Answer to retry");
+        setAnswerBtn(true);
+      }
+    }
+  };
+}
+
+function stopListeningAndProcess(transcript) {
+  clearTimeout(silenceTimer);
+  document.getElementById("micWave").classList.remove("active");
+  isListening = false;
+  if (recognition) { try { recognition.stop(); } catch(e){} }
+  if (transcript.trim()) processAnswer(transcript.trim());
+  else { setStatus("No speech detected — try again"); setAnswerBtn(true); }
+}
+
+// ─────────────────────────────────────────────
+// Process & evaluate answer
+// ─────────────────────────────────────────────
+function processAnswer(text) {
+  setStatus("🤖 AI evaluating…");
+  document.getElementById("answer").textContent = text;
+  document.getElementById("feedback").textContent = "Evaluating with AI…";
+  document.getElementById("scoreNum").textContent = "…";
+
+  fetch("/evaluate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question: currentQuestion, answer: text, category: currentCategory })
+  })
+  .then(r => r.json())
+  .then(data => {
+    const score = data.score ?? 0;
+    const max   = data.max_score ?? 10;
+    const pct   = Math.round((score / max) * 100);
+
+    document.getElementById("scoreNum").textContent = score;
+    document.getElementById("scoreDenom").textContent = `/ ${max}`;
+    document.getElementById("scoreFill").style.width = pct + "%";
+    document.getElementById("scoreFill").style.background =
+      score >= 8 ? "linear-gradient(90deg,#10b981,#34d399)" :
+      score >= 5 ? "linear-gradient(90deg,#f59e0b,#fbbf24)" :
+                   "linear-gradient(90deg,#ef4444,#f87171)";
+
+    // Build feedback display
+    let feedbackText = data.feedback || "";
+    if (data.improvements && data.improvements.length) {
+      feedbackText += "\n💡 " + data.improvements[0];
+    }
+    if (data.sample_line) {
+      feedbackText += "\n✍️ Try: \"" + data.sample_line + "\"";
+    }
+    document.getElementById("feedback").textContent = feedbackText;
+
+    // Tone badge
+    const toneBadge = document.getElementById("toneBadge");
+    if (data.tone) {
+      toneBadge.textContent = "Tone: " + data.tone;
+      toneBadge.style.display = "";
+    } else {
+      toneBadge.style.display = "none";
+    }
+
+    // Follow-up question
+    const fuBox = document.getElementById("followupBox");
+    if (data.follow_up) {
+      fuBox.textContent = "❓ Interviewer might ask: " + data.follow_up;
+      fuBox.style.display = "";
+    } else {
+      fuBox.style.display = "none";
+    }
+
+    // ── Ideal Answer + What You Missed ──
+    const idealPanel = document.getElementById("idealPanel");
+    const idealText  = document.getElementById("idealAnswerText");
+    const missedList = document.getElementById("missedList");
+
+    if (data.correct_answer) {
+      idealText.textContent = data.correct_answer;
+      missedList.innerHTML = "";
+      const missed = (data.what_you_missed || []).filter(m => m && m.trim());
+      if (missed.length) {
+        missed.forEach(m => {
+          const li = document.createElement("li");
+          li.textContent = m;
+          missedList.appendChild(li);
+        });
+      } else {
+        const li = document.createElement("li");
+        li.textContent = "Nothing major missed — great answer!";
+        li.style.color = "#34d399";
+        missedList.appendChild(li);
+      }
+      idealPanel.style.display = "";
+    } else {
+      idealPanel.style.display = "none";
+    }
+
+    const aiPowered = data.ai_powered ? "AI" : "AI";
+    setStatus(`${aiPowered} scored you ${score}/${max}`);
+
+    // Speak concise feedback then advance after delay so user can read
+    const spokenFeedback = `You scored ${score} out of ${max}. ${data.feedback || ""}`.substring(0, 200);
+    speak(spokenFeedback, () => {
+      setTimeout(() => {
+        questionIndex++;
+        startInterview();
+      }, 4000); // 4s reading time for ideal answer
+    });
+  })
+  .catch(() => {
+    setStatus("Evaluation error — moving on");
+    document.getElementById("feedback").textContent = "Could not evaluate. Moving on.";
+    questionIndex++;
+    setTimeout(() => startInterview(), 2000);
+  });
+}
+
+// ─────────────────────────────────────────────
+// Summary
+// ─────────────────────────────────────────────
+function showSummary() {
+  fetch("/summary")
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById("avgNum").textContent = data.avg_score ?? "—";
+      document.getElementById("summaryVerdict").textContent = data.verdict || "";
+
+      const list = document.getElementById("qList");
+      list.innerHTML = "";
+      (data.answers || []).forEach((a, i) => {
+        const scoreColor = a.score >= 7 ? "#34d399" : a.score >= 5 ? "#fbbf24" : "#f87171";
+        const missedHtml = (a.what_you_missed || [])
+          .filter(m => m && m.trim())
+          .map(m => `<li style="font-size:.73rem;color:#fed7aa;padding:3px 8px;background:rgba(251,146,60,.07);border:1px solid rgba(251,146,60,.15);border-radius:6px;margin-top:3px;">✗ ${m}</li>`)
+          .join("");
+        list.innerHTML += `
+          <div class="q-item">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+              <span style="font-size:.62rem;font-weight:700;text-transform:uppercase;padding:2px 7px;border-radius:10px;background:rgba(99,102,241,.15);color:#a5b4fc;">${a.category||""}</span>
+              <div class="q-item-q" style="margin:0;">Q${i+1}: ${a.question}</div>
+            </div>
+            <div class="q-item-a"><em>Your answer:</em> ${(a.answer||"").substring(0,140)}${(a.answer||"").length>140?"…":""}</div>
+            <div class="q-item-score" style="color:${scoreColor};margin:4px 0;">Score: ${a.score}/10 &nbsp;·&nbsp; <span style="color:#94a3b8;font-weight:400;">${a.tone ? 'Tone: '+a.tone : ''}</span></div>
+            <div class="q-item-fb">${a.feedback||""}</div>
+            ${a.correct_answer ? `
+            <div style="margin-top:8px;padding:8px 12px;background:rgba(16,185,129,.05);border:1px solid rgba(16,185,129,.15);border-radius:8px;">
+              <div style="font-size:.6rem;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:#34d399;margin-bottom:4px;">✅ Ideal Answer</div>
+              <div style="font-size:.76rem;color:#a7f3d0;line-height:1.6;">${a.correct_answer}</div>
+            </div>` : ""}
+            ${missedHtml ? `<ul style="list-style:none;margin-top:6px;">${missedHtml}</ul>` : ""}
+          </div>`;
+      });
+
+      document.getElementById("overlay").classList.add("show");
+    });
+}
+
+function closeOverlay() {
+  document.getElementById("overlay").classList.remove("show");
+  // Reset for a new interview
+  interviewStarted = false;
+  questionIndex = 0;
+  document.getElementById("question").innerHTML =
+    'Click <strong style="color:#a78bfa;">Start</strong> to begin your AI-powered interview';
+  document.getElementById("answer").textContent = "—";
+  document.getElementById("feedback").textContent = "—";
+  document.getElementById("scoreNum").textContent = "—";
+  document.getElementById("scoreDenom").textContent = "";
+  document.getElementById("scoreFill").style.width = "0%";
+  document.getElementById("progressFill").style.width = "0%";
+  document.getElementById("progressLabel").textContent = "0 / 10";
+  document.getElementById("catBadge").style.display = "none";
+  document.getElementById("statusMsg").style.display = "";
+  document.getElementById("tipBar").style.display = "none";
+  document.getElementById("btnSummary").style.display = "none";
+  document.getElementById("idealPanel").style.display = "none";
+  document.getElementById("idealAnswerText").textContent = "";
+  document.getElementById("missedList").innerHTML = "";
+  document.getElementById("toneBadge").style.display = "none";
+  document.getElementById("followupBox").style.display = "none";
+  setStatus("Ready — click Start");
+  setStartBtn(true);
+  setAnswerBtn(false);
+}
+</script>
+</body>
+</html>
